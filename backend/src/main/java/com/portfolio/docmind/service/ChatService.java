@@ -1,0 +1,88 @@
+package com.portfolio.docmind.service;
+
+import com.portfolio.docmind.dto.ChatRequest;
+import com.portfolio.docmind.dto.CitationDto;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.vectorstore.SearchRequest;
+import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
+
+import java.util.Collections;
+import java.util.List;
+
+@Service
+public class ChatService {
+
+    private static final Logger log = LoggerFactory.getLogger(ChatService.class);
+
+    private final VectorStore vectorStore;
+    private final ChatClient.Builder chatClientBuilder;
+
+    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
+    public ChatService(VectorStore vectorStore, @Autowired(required = false) ChatClient.Builder chatClientBuilder) {
+        this.vectorStore = vectorStore;
+        this.chatClientBuilder = chatClientBuilder;
+    }
+
+    public Flux<String> streamChat(ChatRequest request) {
+        log.info("Processing streaming chat request. Tenant: {}", request.tenantId());
+
+        if (chatClientBuilder == null) {
+            return Flux.just("Error: ChatClient.Builder no está configurado. Verifica las credenciales de Amazon Bedrock en tu archivo .env.");
+        }
+
+        SearchRequest searchRequest = buildSearchRequest(request);
+        QuestionAnswerAdvisor qaAdvisor = QuestionAnswerAdvisor.builder(vectorStore)
+                .searchRequest(searchRequest)
+                .build();
+
+        ChatClient chatClient = chatClientBuilder
+                .defaultAdvisors(qaAdvisor)
+                .build();
+
+        return chatClient.prompt()
+                .user(request.message())
+                .stream()
+                .content();
+    }
+
+    public List<CitationDto> getCitations(ChatRequest request) {
+        SearchRequest searchRequest = buildSearchRequest(request);
+        List<Document> documents = vectorStore.similaritySearch(searchRequest);
+
+        if (documents.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        return documents.stream()
+                .map(doc -> new CitationDto(
+                        (String) doc.getMetadata().getOrDefault("document_id", "unknown"),
+                        (String) doc.getMetadata().getOrDefault("filename", "unknown"),
+                        doc.getMetadata().get("page_number") instanceof Number num ? num.intValue() : 1,
+                        doc.getText() != null && doc.getText().length() > 300
+                                ? doc.getText().substring(0, 300) + "..."
+                                : doc.getText()
+                ))
+                .toList();
+    }
+
+    private SearchRequest buildSearchRequest(ChatRequest request) {
+        SearchRequest.Builder searchRequestBuilder = SearchRequest.builder()
+                .similarityThreshold(request.similarityThreshold())
+                .topK(request.topK());
+
+        if (request.tenantId() != null && !request.tenantId().isBlank()) {
+            FilterExpressionBuilder b = new FilterExpressionBuilder();
+            searchRequestBuilder.filterExpression(b.eq("tenant_id", request.tenantId()).build());
+        }
+
+        return searchRequestBuilder.build();
+    }
+}

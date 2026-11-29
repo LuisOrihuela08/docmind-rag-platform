@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/docmind_test
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  ai:
+    bedrock:
+      aws:
+        region: us-east-1
+        access-key: dummy-access-key
+        secret-key: dummy-secret-key
+    vectorstore:
+      pgvector:
+        dimensions: 1024
+        initialize-schema: false

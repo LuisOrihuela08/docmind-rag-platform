@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: docmind-backend
+  profiles:
+    active: local
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/docmind}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+
+  ai:
+    bedrock:
+      aws:
+        region: ${AWS_REGION:us-east-1}
+        access-key: ${AWS_ACCESS_KEY_ID:}
+        secret-key: ${AWS_SECRET_ACCESS_KEY:}
+      cohere:
+        embedding:
+          enabled: false
+      titan:
+        embedding:
+          enabled: true
+      chat:
+        options:
+          model: anthropic.claude-3-5-sonnet-20241022-v2:0
+          temperature: 0.2
+          max-tokens: 4096
+      embedding:
+        options:
+          model: amazon.titan-embed-text-v2:0
+
+    vectorstore:
+      pgvector:
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        dimensions: 1024
+        initialize-schema: true
+
+server:
+  port: 8080
+  forward-headers-strategy: framework
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui-custom.html
+
+logging:
+  level:
+    com.portfolio.docmind: DEBUG
+    org.springframework.ai: INFO
