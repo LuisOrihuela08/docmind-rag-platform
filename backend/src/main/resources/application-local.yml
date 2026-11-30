@@ -1,0 +1,16 @@
+spring:
+  ai:
+    openai:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434/v1}
+      api-key: ollama
+      chat:
+        options:
+          model: ${OLLAMA_CHAT_MODEL:llama3.2:3b}
+          temperature: 0.2
+      embedding:
+        options:
+          model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
+
+docmind:
+  aws:
+    endpoint: ${AWS_ENDPOINT_URL:http://localhost:4566}

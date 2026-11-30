@@ -38,7 +38,14 @@ public class ChatController {
                 .concatWith(Flux.just(ServerSentEvent.<String>builder()
                         .event("complete")
                         .data("[DONE]")
-                        .build()));
+                        .build()))
+                .onErrorResume(ex -> {
+                    log.error("Error during chat stream: {}", ex.getMessage(), ex);
+                    return Flux.just(ServerSentEvent.<String>builder()
+                            .event("error")
+                            .data("Error procesando la solicitud: " + ex.getMessage())
+                            .build());
+                });
     }
 
     @PostMapping("/citations")

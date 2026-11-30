@@ -22,6 +22,13 @@ public class ChatService {
 
     private static final Logger log = LoggerFactory.getLogger(ChatService.class);
 
+    private static final String SYSTEM_PROMPT = """
+            Eres DocMind, un asistente empresarial experto en análisis de documentos.
+            Responde de forma clara, precisa y directa basándote únicamente en el contexto documental proporcionado.
+            Si encuentras parte de la información solicitada en el contexto, responde con los datos encontrados e indica claramente qué dato no figura en el contexto.
+            Responde siempre en el mismo idioma que la pregunta del usuario.
+            """;
+
     private final VectorStore vectorStore;
     private final ChatClient.Builder chatClientBuilder;
 
@@ -35,7 +42,7 @@ public class ChatService {
         log.info("Processing streaming chat request. Tenant: {}", request.tenantId());
 
         if (chatClientBuilder == null) {
-            return Flux.just("Error: ChatClient.Builder no está configurado. Verifica las credenciales de Amazon Bedrock en tu archivo .env.");
+            return Flux.just("Error: ChatClient.Builder no está configurado. Verifica tu perfil activo (local: Ollama / prod: Groq API).");
         }
 
         SearchRequest searchRequest = buildSearchRequest(request);
@@ -44,6 +51,7 @@ public class ChatService {
                 .build();
 
         ChatClient chatClient = chatClientBuilder
+                .defaultSystem(SYSTEM_PROMPT)
                 .defaultAdvisors(qaAdvisor)
                 .build();
 
@@ -75,6 +83,7 @@ public class ChatService {
 
     private SearchRequest buildSearchRequest(ChatRequest request) {
         SearchRequest.Builder searchRequestBuilder = SearchRequest.builder()
+                .query(request.message())
                 .similarityThreshold(request.similarityThreshold())
                 .topK(request.topK());
 

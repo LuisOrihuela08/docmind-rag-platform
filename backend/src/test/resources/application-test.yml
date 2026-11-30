@@ -5,12 +5,21 @@ spring:
     password: postgres
     driver-class-name: org.postgresql.Driver
   ai:
-    bedrock:
-      aws:
-        region: us-east-1
-        access-key: dummy-access-key
-        secret-key: dummy-secret-key
+    openai:
+      base-url: http://localhost:11434/v1
+      api-key: test-key
+      chat:
+        options:
+          model: llama3.2:3b
+      embedding:
+        options:
+          model: nomic-embed-text
     vectorstore:
       pgvector:
-        dimensions: 1024
+        dimensions: 768
         initialize-schema: false
+
+docmind:
+  aws:
+    sqs:
+      enabled: false

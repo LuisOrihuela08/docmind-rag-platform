@@ -2,7 +2,16 @@ spring:
   application:
     name: docmind-backend
   profiles:
-    active: local
+    active: ${SPRING_PROFILES_ACTIVE:local}
+
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 25MB
+
+  mvc:
+    async:
+      request-timeout: 120000
 
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/docmind}
@@ -11,40 +20,26 @@ spring:
     driver-class-name: org.postgresql.Driver
 
   ai:
-    bedrock:
-      aws:
-        region: ${AWS_REGION:us-east-1}
-        access-key: ${AWS_ACCESS_KEY_ID:}
-        secret-key: ${AWS_SECRET_ACCESS_KEY:}
-      cohere:
-        embedding:
-          enabled: false
-      titan:
-        embedding:
-          enabled: true
-      chat:
-        options:
-          model: anthropic.claude-3-5-sonnet-20241022-v2:0
-          temperature: 0.2
-          max-tokens: 4096
-      embedding:
-        options:
-          model: amazon.titan-embed-text-v2:0
-
     vectorstore:
       pgvector:
         index-type: HNSW
         distance-type: COSINE_DISTANCE
-        dimensions: 1024
+        dimensions: 768
         initialize-schema: true
+
+docmind:
+  aws:
+    region: ${AWS_REGION:us-east-1}
+    endpoint: ${AWS_ENDPOINT_URL:}
+    s3:
+      bucket: ${AWS_S3_BUCKET:docmind-raw-docs}
+    sqs:
+      queue-name: ${AWS_SQS_QUEUE_NAME:docmind-ingestion-queue}
+      poll-interval-ms: 3000
+      enabled: ${DOCMIND_SQS_WORKER_ENABLED:true}
 
 server:
   port: 8080
-  forward-headers-strategy: framework
-
-springdoc:
-  swagger-ui:
-    path: /swagger-ui-custom.html
 
 logging:
   level:

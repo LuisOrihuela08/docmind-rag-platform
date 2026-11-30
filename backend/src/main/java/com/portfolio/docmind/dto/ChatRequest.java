@@ -11,7 +11,7 @@ public record ChatRequest(
 ) {
     public ChatRequest {
         if (similarityThreshold == null) {
-            similarityThreshold = 0.70;
+            similarityThreshold = 0.35;
         }
         if (topK == null) {
             topK = 4;
