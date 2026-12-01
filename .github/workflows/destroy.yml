@@ -1,0 +1,60 @@
+name: Teardown — Destroy AWS Infrastructure
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to destroy'
+        required: true
+        default: 'prod'
+        type: choice
+        options:
+          - prod
+          - dev
+      confirm:
+        description: 'Type DESTROY to confirm ephemeral teardown'
+        required: true
+
+env:
+  AWS_REGION: us-east-1
+  TF_WORKING_DIR: infra/terraform
+
+jobs:
+  destroy:
+    name: Terraform Destroy (Cost Control Teardown)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate confirmation
+        if: inputs.confirm != 'DESTROY'
+        run: |
+          echo "Teardown aborted: you must type DESTROY to confirm."
+          exit 1
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.9.8'
+
+      - name: Terraform Init
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: terraform init
+
+      - name: Terraform Destroy
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        env:
+          TF_VAR_db_password: ${{ secrets.DB_PASSWORD }}
+          TF_VAR_groq_api_key: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          terraform destroy \
+            -var="environment=${{ inputs.environment }}" \
+            -auto-approve

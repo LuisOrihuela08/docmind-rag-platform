@@ -1,0 +1,11 @@
+project_name      = "docmind"
+environment       = "prod"
+aws_region        = "us-east-1"
+vpc_cidr          = "10.0.0.0/16"
+db_name           = "docmind"
+db_username       = "docmind_admin"
+backend_image_tag = "latest"
+
+# Inyectar valores sensibles mediante variables de entorno (NUNCA subir a Git):
+# export TF_VAR_db_password="tu-password-seguro"
+# export TF_VAR_groq_api_key="gsk_..."
