@@ -15,7 +15,11 @@ export class AuthService {
   private static readonly CLIENT_ID_KEY = 'docmind_cognito_client_id';
   private static readonly API_URL_KEY = 'docmind_api_base_url';
 
-  readonly authRequired = environment.authRequired;
+  readonly authRequired =
+    environment.authRequired ||
+    (typeof window !== 'undefined' &&
+      window.location.hostname !== 'localhost' &&
+      window.location.hostname !== '127.0.0.1');
 
   private readonly accessTokenSignal = signal<string | null>(
     sessionStorage.getItem(AuthService.TOKEN_KEY)
