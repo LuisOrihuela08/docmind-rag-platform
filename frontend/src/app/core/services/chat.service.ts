@@ -1,7 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
 import { ChatRequest, Citation } from '../models/rag.models';
 import { AuthService } from './auth.service';
 
@@ -17,7 +16,10 @@ export interface StreamCallbacks {
 export class ChatService {
   private readonly http = inject(HttpClient);
   private readonly authService = inject(AuthService);
-  private readonly baseUrl = `${environment.apiBaseUrl}/chat`;
+
+  private get baseUrl(): string {
+    return `${this.authService.getApiBaseUrl()}/chat`;
+  }
 
   getCitations(request: ChatRequest): Observable<Citation[]> {
     return this.http.post<Citation[]>(`${this.baseUrl}/citations`, request);

@@ -3,6 +3,11 @@ output "alb_dns_name" {
   value       = module.ecs.alb_dns_name
 }
 
+output "backend_https_url" {
+  description = "Public HTTPS URL of the backend via Amazon CloudFront"
+  value       = module.ecs.backend_https_url
+}
+
 output "ecr_repository_url" {
   description = "ECR repository URL for the DocMind backend image"
   value       = module.ecs.ecr_repository_url

@@ -13,6 +13,7 @@ export class AuthService {
   private static readonly TOKEN_KEY = 'docmind_access_token';
   private static readonly ID_TOKEN_KEY = 'docmind_id_token';
   private static readonly CLIENT_ID_KEY = 'docmind_cognito_client_id';
+  private static readonly API_URL_KEY = 'docmind_api_base_url';
 
   readonly authRequired = environment.authRequired;
 
@@ -47,6 +48,24 @@ export class AuthService {
       localStorage.setItem(AuthService.CLIENT_ID_KEY, trimmed);
     } else {
       localStorage.removeItem(AuthService.CLIENT_ID_KEY);
+    }
+  }
+
+  getApiBaseUrl(): string {
+    const stored = localStorage.getItem(AuthService.API_URL_KEY);
+    if (stored) {
+      return stored.replace(/\/+$/, '');
+    }
+    return environment.apiBaseUrl.replace(/\/+$/, '');
+  }
+
+  setApiBaseUrl(url: string): void {
+    const trimmed = url.trim().replace(/\/+$/, '');
+    if (trimmed) {
+      const normalized = trimmed.endsWith('/api/v1') ? trimmed : `${trimmed}/api/v1`;
+      localStorage.setItem(AuthService.API_URL_KEY, normalized);
+    } else {
+      localStorage.removeItem(AuthService.API_URL_KEY);
     }
   }
 
