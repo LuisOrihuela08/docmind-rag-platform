@@ -1,4 +1,9 @@
 spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${COGNITO_ISSUER_URI:}
   ai:
     openai:
       base-url: https://api.groq.com/openai/v1
@@ -12,5 +17,7 @@ spring:
           model: ${EMBEDDING_MODEL:nomic-embed-text}
 
 docmind:
+  security:
+    enabled: ${DOCMIND_SECURITY_ENABLED:true}
   aws:
     endpoint: ""

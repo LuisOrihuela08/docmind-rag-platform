@@ -63,3 +63,7 @@ variable "groq_api_key" {
   type      = string
   sensitive = true
 }
+
+variable "cognito_issuer_uri" {
+  type = string
+}

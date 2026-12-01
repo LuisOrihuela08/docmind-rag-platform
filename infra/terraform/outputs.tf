@@ -22,3 +22,18 @@ output "aurora_endpoint" {
   description = "Aurora PostgreSQL Serverless v2 writer endpoint"
   value       = module.rds.cluster_endpoint
 }
+
+output "cognito_user_pool_id" {
+  description = "Amazon Cognito User Pool ID for OAuth2 / JWT authentication"
+  value       = module.cognito.user_pool_id
+}
+
+output "cognito_client_id" {
+  description = "Amazon Cognito Web Client ID for Angular SPA"
+  value       = module.cognito.user_pool_client_id
+}
+
+output "cognito_issuer_uri" {
+  description = "Amazon Cognito JWT Issuer URI"
+  value       = module.cognito.issuer_uri
+}

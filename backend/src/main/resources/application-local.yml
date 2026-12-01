@@ -12,5 +12,7 @@ spring:
           model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
 
 docmind:
+  security:
+    enabled: ${DOCMIND_SECURITY_ENABLED:false}
   aws:
     endpoint: ${AWS_ENDPOINT_URL:http://localhost:4566}

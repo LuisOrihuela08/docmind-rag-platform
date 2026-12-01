@@ -126,7 +126,8 @@ resource "aws_ecs_task_definition" "backend" {
         { name = "AWS_REGION", value = var.aws_region },
         { name = "AWS_S3_BUCKET", value = var.s3_bucket_name },
         { name = "AWS_SQS_QUEUE_NAME", value = var.sqs_queue_name },
-        { name = "GROQ_API_KEY", value = var.groq_api_key }
+        { name = "GROQ_API_KEY", value = var.groq_api_key },
+        { name = "COGNITO_ISSUER_URI", value = var.cognito_issuer_uri }
       ]
       logConfiguration = {
         logDriver = "awslogs"
