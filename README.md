@@ -106,5 +106,6 @@ Abre `http://localhost:4200` en tu navegador.
 ## Despliegue Cloud y Control de Costos (Terraform + GitHub Actions)
 
 * **`ci.yml`:** Ejecuta pruebas unitarias del backend, build de producción de Angular y `terraform validate` en cada push/PR.
-* **`deploy.yml`:** Construye y publica la imagen Docker multi-stage en **Amazon ECR** y aprovisiona **VPC, Aurora Serverless v2, S3, SQS, IAM (Least Privilege) y ECS Fargate + ALB**.
-* **`destroy.yml`:** Workflow manual con confirmación (`DESTROY`) para eliminar toda la infraestructura efímera tras una demo y mantener los costos de AWS en \$0.
+* **`deploy.yml` (`AWS Infra — Deploy / Destroy`):** Workflow manual (`workflow_dispatch`) donde eliges la rama, el entorno (`prod` / `dev`) y la acción:
+  * **`deploy`:** Construye y publica la imagen Docker multi-stage en **Amazon ECR** y aprovisiona **VPC, Aurora Serverless v2, S3, SQS, IAM (Least Privilege) y ECS Fargate + ALB**.
+  * **`destroy`:** Ejecuta `terraform destroy` para eliminar toda la infraestructura efímera tras una demo y mantener los costos de AWS en \$0.

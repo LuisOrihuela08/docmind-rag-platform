@@ -1,10 +1,18 @@
-name: CD — Deploy to AWS (ECS Fargate + Terraform)
+name: AWS Infra — Deploy / Destroy
 
 on:
   workflow_dispatch:
     inputs:
+      action:
+        description: 'Qué acción ejecutar con la infraestructura de esta rama'
+        required: true
+        default: 'deploy'
+        type: choice
+        options:
+          - deploy
+          - destroy
       environment:
-        description: 'Target environment'
+        description: 'Entorno objetivo'
         required: true
         default: 'prod'
         type: choice
@@ -21,8 +29,8 @@ env:
   TF_WORKING_DIR: infra/terraform
 
 jobs:
-  deploy:
-    name: Build Image & Apply Terraform
+  manage-infrastructure:
+    name: ${{ inputs.action == 'deploy' && 'Deploy to AWS' || 'Destroy AWS Infrastructure' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -44,7 +52,11 @@ jobs:
         working-directory: ${{ env.TF_WORKING_DIR }}
         run: terraform init
 
+      # ==========================================
+      # DEPLOY FLOW
+      # ==========================================
       - name: Create ECR repository first
+        if: inputs.action == 'deploy'
         working-directory: ${{ env.TF_WORKING_DIR }}
         env:
           TF_VAR_db_password: ${{ secrets.DB_PASSWORD }}
@@ -53,10 +65,12 @@ jobs:
           terraform apply -target=module.ecs.aws_ecr_repository.backend -var="environment=${{ inputs.environment }}" -auto-approve
 
       - name: Login to Amazon ECR
+        if: inputs.action == 'deploy'
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
       - name: Build & Push Backend Docker Image
+        if: inputs.action == 'deploy'
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           ECR_REPOSITORY: docmind-backend-${{ inputs.environment }}
@@ -66,7 +80,8 @@ jobs:
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
 
-      - name: Terraform Apply (Full Infrastructure)
+      - name: Terraform Apply (Deploy Full Infrastructure)
+        if: inputs.action == 'deploy'
         working-directory: ${{ env.TF_WORKING_DIR }}
         env:
           TF_VAR_db_password: ${{ secrets.DB_PASSWORD }}
@@ -75,4 +90,18 @@ jobs:
           terraform apply \
             -var="environment=${{ inputs.environment }}" \
             -var="backend_image_tag=${{ github.sha }}" \
+            -auto-approve
+
+      # ==========================================
+      # DESTROY (TEARDOWN) FLOW
+      # ==========================================
+      - name: Terraform Destroy (Ephemeral Teardown)
+        if: inputs.action == 'destroy'
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        env:
+          TF_VAR_db_password: ${{ secrets.DB_PASSWORD }}
+          TF_VAR_groq_api_key: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          terraform destroy \
+            -var="environment=${{ inputs.environment }}" \
             -auto-approve

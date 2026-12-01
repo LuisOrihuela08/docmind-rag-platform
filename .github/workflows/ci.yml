@@ -25,7 +25,9 @@ jobs:
           cache: 'maven'
 
       - name: Run unit tests & package
-        run: ./mvnw test -Dtest=ChatControllerTest,DocumentControllerTest,DocumentProcessingServiceTest
+        run: |
+          chmod +x mvnw
+          ./mvnw test -Dtest=ChatControllerTest,DocumentControllerTest,DocumentProcessingServiceTest
 
   frontend-ci:
     name: Frontend (Angular 19)
