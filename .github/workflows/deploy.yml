@@ -43,14 +43,36 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
+      - name: Bootstrap Terraform State Bucket (Zero ClickOps)
+        id: tfstate
+        run: |
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          BUCKET_NAME="docmind-project-${ACCOUNT_ID}"
+          echo "bucket=${BUCKET_NAME}" >> $GITHUB_OUTPUT
+
+          if ! aws s3api head-bucket --bucket "${BUCKET_NAME}" 2>/dev/null; then
+            echo "Creating Terraform state bucket: ${BUCKET_NAME}"
+            aws s3api create-bucket --bucket "${BUCKET_NAME}" --region "${AWS_REGION}"
+            aws s3api put-public-access-block \
+              --bucket "${BUCKET_NAME}" \
+              --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+          else
+            echo "Using existing Terraform state bucket: ${BUCKET_NAME}"
+          fi
+
       - name: Set up Terraform
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: '1.9.8'
 
-      - name: Terraform Init
+      - name: Terraform Init (Remote S3 Backend)
         working-directory: ${{ env.TF_WORKING_DIR }}
-        run: terraform init
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ steps.tfstate.outputs.bucket }}" \
+            -backend-config="key=docmind/${{ inputs.environment }}/terraform.tfstate" \
+            -backend-config="region=${{ env.AWS_REGION }}" \
+            -backend-config="encrypt=true"
 
       # ==========================================
       # DEPLOY FLOW
@@ -105,3 +127,9 @@ jobs:
           terraform destroy \
             -var="environment=${{ inputs.environment }}" \
             -auto-approve
+
+      - name: Cleanup Terraform State Bucket
+        if: inputs.action == 'destroy'
+        run: |
+          echo "Removing Terraform state bucket: ${{ steps.tfstate.outputs.bucket }}"
+          aws s3 rb "s3://${{ steps.tfstate.outputs.bucket }}" --force || true
