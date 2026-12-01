@@ -8,6 +8,10 @@ applications:
             - npm ci
         build:
           commands:
+            - |
+              if [ -n "$COGNITO_CLIENT_ID" ]; then
+                sed -i "s|__COGNITO_CLIENT_ID__|$COGNITO_CLIENT_ID|g" src/environments/environment.prod.ts
+              fi
             - npm run build
       artifacts:
         baseDirectory: dist/frontend/browser

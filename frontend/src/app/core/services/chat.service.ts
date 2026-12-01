@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ChatRequest, Citation } from '../models/rag.models';
+import { AuthService } from './auth.service';
 
 export interface StreamCallbacks {
   onChunk: (chunk: string) => void;
@@ -15,6 +16,7 @@ export interface StreamCallbacks {
 })
 export class ChatService {
   private readonly http = inject(HttpClient);
+  private readonly authService = inject(AuthService);
   private readonly baseUrl = `${environment.apiBaseUrl}/chat`;
 
   getCitations(request: ChatRequest): Observable<Citation[]> {
@@ -27,12 +29,18 @@ export class ChatService {
     signal?: AbortSignal
   ): Promise<void> {
     try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+      };
+      const token = this.authService.getAccessToken();
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
       const response = await fetch(`${this.baseUrl}/stream`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'text/event-stream',
-        },
+        headers,
         body: JSON.stringify(request),
         signal,
       });

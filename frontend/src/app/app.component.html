@@ -1,3 +1,6 @@
+@if (!authService.isAuthenticated()) {
+  <app-login (authenticated)="onAuthenticated()" />
+} @else {
 <div class="flex h-screen w-screen overflow-hidden bg-[#090d16] text-slate-100">
   <!-- Left Sidebar: Tenant, Document Upload & RAG Config -->
   <app-sidebar
@@ -20,17 +23,32 @@
         </div>
       </div>
 
-      <button
-        type="button"
-        (click)="clearChat()"
-        [disabled]="messages().length === 0"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-        </svg>
-        Limpiar chat
-      </button>
+      <div class="flex items-center gap-2">
+        @if (authService.currentUser(); as user) {
+          <span class="hidden rounded-lg bg-slate-800/80 px-2.5 py-1.5 text-xs text-slate-300 sm:inline-block">
+            {{ user.email }}
+          </span>
+          <button
+            type="button"
+            (click)="signOut()"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-rose-500/50 hover:text-rose-300"
+          >
+            Salir
+          </button>
+        }
+
+        <button
+          type="button"
+          (click)="clearChat()"
+          [disabled]="messages().length === 0"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+          </svg>
+          Limpiar chat
+        </button>
+      </div>
     </header>
 
     <!-- Messages Area -->
@@ -159,3 +177,4 @@
     [isLoading]="isLoadingCitations()"
   />
 </div>
+}

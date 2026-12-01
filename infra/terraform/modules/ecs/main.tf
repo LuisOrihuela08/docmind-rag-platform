@@ -70,10 +70,12 @@ resource "aws_lb_target_group" "backend" {
   target_type = "ip"
 
   health_check {
-    path                = "/api/v1/chat/citations"
+    path                = "/api/v1/health"
     healthy_threshold   = 2
     unhealthy_threshold = 5
-    matcher             = "200-499"
+    interval            = 30
+    timeout             = 10
+    matcher             = "200"
   }
 }
 
@@ -101,8 +103,8 @@ resource "aws_ecs_task_definition" "backend" {
   family                   = "${var.project_name}-${var.environment}-backend"
   network_mode             = "awsvpc"
   requires_compatibilities = ["FARGATE"]
-  cpu                      = "512"
-  memory                   = "1024"
+  cpu                      = "1024"
+  memory                   = "2048"
   execution_role_arn       = var.execution_role_arn
   task_role_arn            = var.task_role_arn
 

@@ -1,20 +1,45 @@
 package com.portfolio.docmind.config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.vectorstore.pgvector.PgVectorStore;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 @Configuration
 public class VectorStoreConfig {
 
+    private static final Logger log = LoggerFactory.getLogger(VectorStoreConfig.class);
+
     @Value("${spring.ai.vectorstore.pgvector.dimensions:768}")
     private int dimensions;
 
     @Bean
-    public PgVectorStore pgVectorStore(JdbcTemplate jdbcTemplate, EmbeddingModel embeddingModel) {
+    @Profile("!prod")
+    public PgVectorStore localPgVectorStore(
+            JdbcTemplate jdbcTemplate,
+            @Qualifier("openAiEmbeddingModel") EmbeddingModel embeddingModel) {
+        ensurePgVectorExtensions(jdbcTemplate);
+        return buildVectorStore(jdbcTemplate, embeddingModel);
+    }
+
+    @Bean
+    @Profile("prod")
+    public PgVectorStore prodPgVectorStore(
+            JdbcTemplate jdbcTemplate,
+            @Qualifier("transformersEmbeddingModel") EmbeddingModel embeddingModel) {
+        ensurePgVectorExtensions(jdbcTemplate);
+        return buildVectorStore(jdbcTemplate, embeddingModel);
+    }
+
+    private PgVectorStore buildVectorStore(JdbcTemplate jdbcTemplate, EmbeddingModel embeddingModel) {
+        log.info("Initializing PgVectorStore with dimensions={} and model={}",
+                dimensions, embeddingModel.getClass().getSimpleName());
         return PgVectorStore.builder(jdbcTemplate, embeddingModel)
                 .dimensions(dimensions)
                 .distanceType(PgVectorStore.PgDistanceType.COSINE_DISTANCE)
@@ -23,5 +48,14 @@ public class VectorStoreConfig {
                 .schemaName("public")
                 .vectorTableName("vector_store")
                 .build();
+    }
+
+    private void ensurePgVectorExtensions(JdbcTemplate jdbcTemplate) {
+        try {
+            jdbcTemplate.execute("CREATE EXTENSION IF NOT EXISTS vector");
+            jdbcTemplate.execute("CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\"");
+        } catch (Exception e) {
+            log.warn("Could not auto-create PostgreSQL extensions (may already exist): {}", e.getMessage());
+        }
     }
 }

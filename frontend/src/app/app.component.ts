@@ -2,18 +2,21 @@ import { Component, ElementRef, ViewChild, inject, signal } from '@angular/core'
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChatService } from './core/services/chat.service';
+import { AuthService } from './core/services/auth.service';
 import { ChatMessage, ChatRequest, Citation } from './core/models/rag.models';
 import { SidebarComponent } from './components/sidebar/sidebar.component';
 import { CitationsPanelComponent } from './components/citations-panel/citations-panel.component';
+import { LoginComponent } from './components/login/login.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, SidebarComponent, CitationsPanelComponent],
+  imports: [CommonModule, FormsModule, SidebarComponent, CitationsPanelComponent, LoginComponent],
   templateUrl: './app.component.html',
 })
 export class AppComponent {
   private readonly chatService = inject(ChatService);
+  readonly authService = inject(AuthService);
 
   @ViewChild('messagesContainer') messagesContainer?: ElementRef<HTMLDivElement>;
 
@@ -144,6 +147,18 @@ export class AppComponent {
     this.stopStreaming();
     this.messages.set([]);
     this.activeCitations.set([]);
+  }
+
+  onAuthenticated(): void {
+    const userTenant = this.authService.currentUser()?.tenantId;
+    if (userTenant) {
+      this.tenantId = userTenant;
+    }
+  }
+
+  signOut(): void {
+    this.clearChat();
+    this.authService.signOut();
   }
 
   onKeyDown(event: KeyboardEvent): void {

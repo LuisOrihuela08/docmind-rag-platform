@@ -13,8 +13,11 @@ spring:
           model: ${GROQ_CHAT_MODEL:llama-3.3-70b-versatile}
           temperature: 0.2
       embedding:
-        options:
-          model: ${EMBEDDING_MODEL:nomic-embed-text}
+        enabled: false
+    vectorstore:
+      pgvector:
+        dimensions: 384
+        initialize-schema: true
 
 docmind:
   security:
