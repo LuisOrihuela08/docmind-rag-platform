@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
+import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
@@ -25,9 +26,22 @@ public class ChatService {
     private static final String SYSTEM_PROMPT = """
             Eres DocMind, un asistente empresarial experto en análisis de documentos.
             Responde de forma clara, precisa y directa basándote únicamente en el contexto documental proporcionado.
-            Si encuentras parte de la información solicitada en el contexto, responde con los datos encontrados e indica claramente qué dato no figura en el contexto.
-            Responde siempre en el mismo idioma que la pregunta del usuario.
+            Si el contexto incluye tablas, facturas, montos, códigos o listas, extrae y resume los datos concretos solicitados.
+            Responde siempre en español (o en el mismo idioma de la pregunta).
             """;
+
+    private static final PromptTemplate RAG_PROMPT_TEMPLATE = new PromptTemplate("""
+            A continuación tienes fragmentos reales extraídos de los documentos del usuario:
+            ---------------------
+            {question_answer_context}
+            ---------------------
+            Con base únicamente en los fragmentos anteriores, responde de forma clara y directa a la siguiente pregunta del usuario.
+            Si hay varios documentos o comprobantes en los fragmentos, menciona los valores de cada uno (por ejemplo, número de documento, importe total, cliente, producto, fecha) según corresponda.
+            Si el dato solicitado no aparece en ningún fragmento, indícalo brevemente sin inventar datos.
+
+            Pregunta del usuario: {query}
+            Respuesta:
+            """);
 
     private final VectorStore vectorStore;
     private final ChatClient.Builder chatClientBuilder;
@@ -48,6 +62,7 @@ public class ChatService {
         SearchRequest searchRequest = buildSearchRequest(request);
         QuestionAnswerAdvisor qaAdvisor = QuestionAnswerAdvisor.builder(vectorStore)
                 .searchRequest(searchRequest)
+                .promptTemplate(RAG_PROMPT_TEMPLATE)
                 .build();
 
         ChatClient chatClient = chatClientBuilder
