@@ -36,41 +36,17 @@ export class AuthService {
   }
 
   getClientId(): string {
-    const stored = localStorage.getItem(AuthService.CLIENT_ID_KEY);
-    if (stored) {
-      return stored;
-    }
     if (environment.cognitoClientId && !environment.cognitoClientId.startsWith('__')) {
       return environment.cognitoClientId;
     }
     return '';
   }
 
-  setClientId(clientId: string): void {
-    const trimmed = clientId.trim();
-    if (trimmed) {
-      localStorage.setItem(AuthService.CLIENT_ID_KEY, trimmed);
-    } else {
-      localStorage.removeItem(AuthService.CLIENT_ID_KEY);
-    }
-  }
-
   getApiBaseUrl(): string {
-    const stored = localStorage.getItem(AuthService.API_URL_KEY);
-    if (stored) {
-      return stored.replace(/\/+$/, '');
+    if (environment.apiBaseUrl && !environment.apiBaseUrl.startsWith('__')) {
+      return environment.apiBaseUrl.replace(/\/+$/, '');
     }
-    return environment.apiBaseUrl.replace(/\/+$/, '');
-  }
-
-  setApiBaseUrl(url: string): void {
-    const trimmed = url.trim().replace(/\/+$/, '');
-    if (trimmed) {
-      const normalized = trimmed.endsWith('/api/v1') ? trimmed : `${trimmed}/api/v1`;
-      localStorage.setItem(AuthService.API_URL_KEY, normalized);
-    } else {
-      localStorage.removeItem(AuthService.API_URL_KEY);
-    }
+    return '/api/v1';
   }
 
   async signIn(email: string, password: string): Promise<void> {

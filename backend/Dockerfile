@@ -1,7 +1,7 @@
 # ==========================================
 # Stage 1: Build with Maven (Java 17)
 # ==========================================
-FROM maven:3.9.9-eclipse-temurin-17-alpine AS builder
+FROM maven:3.9.9-eclipse-temurin-17 AS builder
 WORKDIR /app
 
 COPY pom.xml .
@@ -11,12 +11,12 @@ COPY src ./src
 RUN mvn clean package -DskipTests -B
 
 # ==========================================
-# Stage 2: Minimal Runtime Image (Non-Root)
+# Stage 2: Minimal Runtime Image (glibc for ONNX Runtime, Non-Root)
 # ==========================================
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:17-jre-jammy
 WORKDIR /app
 
-RUN addgroup -S docmind && adduser -S docmind -G docmind
+RUN groupadd -r docmind && useradd -r -g docmind -m docmind
 USER docmind:docmind
 
 COPY --from=builder /app/target/*.jar app.jar

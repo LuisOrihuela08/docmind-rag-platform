@@ -3,7 +3,9 @@ package com.portfolio.docmind.config;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.transformers.TransformersEmbeddingModel;
 import org.springframework.ai.vectorstore.pgvector.PgVectorStore;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -32,9 +34,20 @@ public class VectorStoreConfig {
     @Profile("prod")
     public PgVectorStore prodPgVectorStore(
             JdbcTemplate jdbcTemplate,
-            @Qualifier("transformersEmbeddingModel") EmbeddingModel embeddingModel) {
+            ObjectProvider<EmbeddingModel> embeddingModelProvider) {
         ensurePgVectorExtensions(jdbcTemplate);
-        return buildVectorStore(jdbcTemplate, embeddingModel);
+        EmbeddingModel model = embeddingModelProvider.getIfUnique();
+        if (model == null) {
+            log.info("Initializing TransformersEmbeddingModel (ONNX all-MiniLM-L6-v2) directly for prod profile");
+            TransformersEmbeddingModel transformers = new TransformersEmbeddingModel();
+            try {
+                transformers.afterPropertiesSet();
+            } catch (Exception e) {
+                throw new IllegalStateException("Failed to initialize TransformersEmbeddingModel", e);
+            }
+            model = transformers;
+        }
+        return buildVectorStore(jdbcTemplate, model);
     }
 
     private PgVectorStore buildVectorStore(JdbcTemplate jdbcTemplate, EmbeddingModel embeddingModel) {

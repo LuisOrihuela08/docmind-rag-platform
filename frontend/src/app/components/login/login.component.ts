@@ -171,48 +171,6 @@ type AuthMode = 'signin' | 'signup' | 'confirm';
             </button>
           </form>
         }
-
-        <!-- Optional AWS Connection Settings (useful after ephemeral Terraform deploys) -->
-        <div class="mt-6 border-t border-slate-800/80 pt-4">
-          <button
-            type="button"
-            (click)="showAdvanced.set(!showAdvanced())"
-            class="text-[11px] text-slate-500 hover:text-slate-300"
-          >
-            {{ showAdvanced() ? '▾ Ocultar configuración AWS (Cognito / Backend URL)' : '▸ Configurar Cognito Client ID y Backend HTTPS URL' }}
-          </button>
-          @if (showAdvanced()) {
-            <div class="mt-3 space-y-2.5">
-              <div>
-                <label class="mb-1 block text-[11px] text-slate-400">Cognito App Client ID</label>
-                <input
-                  type="text"
-                  [(ngModel)]="clientIdOverride"
-                  name="clientIdOverride"
-                  placeholder="ej. 6g16jnvlhqdpjmsrf68shve741"
-                  class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label class="mb-1 block text-[11px] text-slate-400">Backend HTTPS URL (CloudFront)</label>
-                <input
-                  type="text"
-                  [(ngModel)]="apiUrlOverride"
-                  name="apiUrlOverride"
-                  placeholder="https://xxxx.cloudfront.net"
-                  class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-              <button
-                type="button"
-                (click)="saveAwsConfig()"
-                class="w-full rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
-              >
-                Guardar configuración AWS
-              </button>
-            </div>
-          }
-        </div>
       </div>
     </div>
   `,
@@ -226,25 +184,16 @@ export class LoginComponent {
   readonly isLoading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
-  readonly showAdvanced = signal(false);
 
   email = '';
   password = '';
   tenantId = 'empresa-1';
   confirmationCode = '';
-  clientIdOverride = this.authService.getClientId();
-  apiUrlOverride = this.authService.getApiBaseUrl();
 
   setMode(newMode: AuthMode): void {
     this.mode.set(newMode);
     this.errorMessage.set(null);
     this.successMessage.set(null);
-  }
-
-  saveAwsConfig(): void {
-    this.authService.setClientId(this.clientIdOverride);
-    this.authService.setApiBaseUrl(this.apiUrlOverride);
-    this.successMessage.set('Configuración AWS guardada correctamente.');
   }
 
   async onSignIn(): Promise<void> {
