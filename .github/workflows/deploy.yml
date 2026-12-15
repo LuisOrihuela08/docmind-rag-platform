@@ -47,6 +47,7 @@ jobs:
         id: tfstate
         run: |
           ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          echo "::add-mask::${ACCOUNT_ID}"
           BUCKET_NAME="docmind-project-${ACCOUNT_ID}"
           echo "bucket=${BUCKET_NAME}" >> $GITHUB_OUTPUT
 
